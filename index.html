@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Clock Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the cartoon clock */
+        body {
+            font-family: 'Balsamiq Sans', cursive;
+            touch-action: none; /* Prevents scrolling on touch devices while dragging */
+        }
+
+        .clock-face {
+            width: 90vw;
+            height: 90vw;
+            max-width: 400px;
+            max-height: 400px;
+            position: relative;
+            border-radius: 50%;
+            border: 10px solid #3b82f6; /* blue-500 */
+            background-color: #fef08a; /* yellow-200 */
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15), inset 0 0 15px rgba(0,0,0,0.1);
+        }
+
+        /* Styles for the minute markers */
+        .minute-markers {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 1; /* Behind the hands and numbers */
+        }
+
+        .marker {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 4px;
+            height: 50%;
+            transform-origin: bottom center;
+        }
+
+        .marker .tick {
+            width: 2px;
+            height: 8px;
+            background: #94a3b8; /* slate-400 */
+            position: absolute;
+            top: 4px; /* Padding from the edge */
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 1px;
+        }
+
+        .marker .tick.large {
+            width: 4px;
+            height: 14px;
+            background: #475569; /* slate-600 */
+        }
+
+
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom;
+            border-radius: 9999px;
+            cursor: grab;
+            transition: transform 0.1s ease-out; /* Smooths movement slightly */
+        }
+        
+        .hand.dropped {
+            animation: bounce 0.4s ease-out;
+        }
+
+        .hour-hand {
+            width: 12px;
+            height: 25%;
+            background-color: #ef4444; /* red-500 */
+            z-index: 10;
+            border: 2px solid #1e293b; /* slate-800 */
+        }
+
+        .minute-hand {
+            width: 10px;
+            height: 38%;
+            background-color: #2563eb; /* blue-600 */
+            z-index: 9;
+            border: 2px solid #1e293b; /* slate-800 */
+        }
+        
+        .hand:active {
+            cursor: grabbing;
+        }
+
+        .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            background-color: #f97316; /* orange-500 */
+            border-radius: 50%;
+            border: 3px solid #1e293b;
+            z-index: 11;
+        }
+
+        .number {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #475569; /* slate-600 */
+            text-shadow: 1px 1px 1px rgba(255,255,255,0.5);
+            z-index: 2; /* Make sure numbers are above markers */
+        }
+        
+        /* Position numbers around the clock face */
+        .number-1 { transform: rotate(30deg); }
+        .number-1 div { transform: rotate(-30deg); }
+        .number-2 { transform: rotate(60deg); }
+        .number-2 div { transform: rotate(-60deg); }
+        .number-3 { transform: rotate(90deg); }
+        .number-3 div { transform: rotate(-90deg); }
+        .number-4 { transform: rotate(120deg); }
+        .number-4 div { transform: rotate(-120deg); }
+        .number-5 { transform: rotate(150deg); }
+        .number-5 div { transform: rotate(-150deg); }
+        .number-6 { transform: rotate(180deg); }
+        .number-6 div { transform: rotate(-180deg); }
+        .number-7 { transform: rotate(210deg); }
+        .number-7 div { transform: rotate(-210deg); }
+        .number-8 { transform: rotate(240deg); }
+        .number-8 div { transform: rotate(-240deg); }
+        .number-9 { transform: rotate(270deg); }
+        .number-9 div { transform: rotate(-270deg); }
+        .number-10 { transform: rotate(300deg); }
+        .number-10 div { transform: rotate(-300deg); }
+        .number-11 { transform: rotate(330deg); }
+        .number-11 div { transform: rotate(-330deg); }
+        .number-12 { transform: rotate(0deg); }
+        .number-12 div { transform: rotate(0deg); }
+
+        .number div {
+            padding-top: 8px;
+        }
+
+        @media (min-width: 420px) {
+            .number div {
+                padding-top: 12px;
+            }
+            .number {
+                font-size: 2rem;
+            }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform-origin: bottom; transform: translateX(-50%) rotate(var(--final-angle)); }
+            30% { transform-origin: bottom; transform: translateX(-50%) rotate(calc(var(--final-angle) + 3deg)); }
+            60% { transform-origin: bottom; transform: translateX(-50%) rotate(calc(var(--final-angle) - 2deg)); }
+            80% { transform-origin: bottom; transform: translateX(-50%) rotate(calc(var(--final-angle) + 1deg)); }
+        }
+
+    </style>
+</head>
+<body class="bg-sky-200 text-gray-900">
+
+    <div class="min-h-screen flex flex-col items-center justify-center p-4">
+        <h1 class="text-4xl md:text-5xl font-bold mb-2 text-center text-slate-700" style="text-shadow: 2px 2px 0px #a5f3fc;">Interactive Clock</h1>
+        <p class="text-lg md:text-xl font-bold mb-4 text-center text-slate-600">Sim Xin Ru (SJKC Khing Ming)</p>
+        <p class="text-slate-600 mb-8 text-center text-lg">Click and drag the hands to set the time!</p>
+
+        <div id="time-display" class="mb-8 text-5xl md:text-6xl font-bold tracking-wider bg-white p-4 rounded-2xl shadow-lg w-64 text-center text-slate-800 border-4 border-slate-700">
+            08:28
+        </div>
+
+        <div id="clock" class="clock-face">
+            <!-- Minute markers will be inserted here by JS -->
+            
+            <!-- Clock Numbers -->
+            <div class="number number-1"><div>1</div></div>
+            <div class="number number-2"><div>2</div></div>
+            <div class="number number-3"><div>3</div></div>
+            <div class="number number-4"><div>4</div></div>
+            <div class="number number-5"><div>5</div></div>
+            <div class="number number-6"><div>6</div></div>
+            <div class="number number-7"><div>7</div></div>
+            <div class="number number-8"><div>8</div></div>
+            <div class="number number-9"><div>9</div></div>
+            <div class="number number-10"><div>10</div></div>
+            <div class="number number-11"><div>11</div></div>
+            <div class="number number-12"><div>12</div></div>
+            
+            <!-- Clock Hands -->
+            <div id="hour-hand" class="hand hour-hand"></div>
+            <div id="minute-hand" class="hand minute-hand"></div>
+            <div class="center-dot"></div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Element selectors
+        const hourHand = document.getElementById('hour-hand');
+        const minuteHand = document.getElementById('minute-hand');
+        const timeDisplay = document.getElementById('time-display');
+        const clock = document.getElementById('clock');
+
+        // State variables
+        let hours = 8; // Initial time
+        let minutes = 28;
+        let isDragging = false;
+        let draggedHand = null;
+
+        /**
+         * Creates and adds the 60 minute markers to the clock face.
+         */
+        function createMinuteMarkers() {
+            const minuteMarkersContainer = document.createElement('div');
+            minuteMarkersContainer.className = 'minute-markers';
+            // Use a document fragment for performance when adding many elements
+            const fragment = document.createDocumentFragment();
+            for (let i = 0; i < 60; i++) {
+                const marker = document.createElement('div');
+                marker.className = 'marker';
+                // Rotate the invisible line that holds the tick
+                marker.style.transform = `translateX(-50%) rotate(${i * 6}deg)`;
+
+                const tick = document.createElement('div');
+                tick.className = 'tick';
+                // Every 5th marker is larger
+                if (i % 5 === 0) {
+                    tick.classList.add('large');
+                }
+                marker.appendChild(tick);
+                fragment.appendChild(marker);
+            }
+            minuteMarkersContainer.appendChild(fragment);
+            // Insert markers as the first child of the clock so they are in the back
+            clock.insertBefore(minuteMarkersContainer, clock.firstChild);
+        }
+
+
+        /**
+         * Updates the clock hands and digital display based on the current hours and minutes.
+         */
+        function updateClock() {
+            hours = (hours + 24) % 24;
+
+            const minuteDeg = minutes * 6;
+            const hourDeg = (hours % 12) * 30 + minutes * 0.5;
+
+            // Use CSS variables to store the final angle for the bounce animation
+            hourHand.style.setProperty('--final-angle', `${hourDeg}deg`);
+            minuteHand.style.setProperty('--final-angle', `${minuteDeg}deg`);
+
+            hourHand.style.transform = `translateX(-50%) rotate(${hourDeg}deg)`;
+            minuteHand.style.transform = `translateX(-50%) rotate(${minuteDeg}deg)`;
+
+            const displayHour = hours % 12 === 0 ? 12 : hours % 12;
+            const displayMinutes = String(minutes).padStart(2, '0');
+            timeDisplay.textContent = `${displayHour}:${displayMinutes}`;
+        }
+
+        /**
+         * Handles the start of a drag operation (mousedown or touchstart).
+         * @param {MouseEvent|TouchEvent} e - The event object.
+         */
+        function handleDragStart(e) {
+            e.preventDefault();
+            if (e.target === hourHand || e.target === minuteHand) {
+                isDragging = true;
+                draggedHand = e.target;
+                draggedHand.classList.remove('dropped'); // Remove animation class on pickup
+                document.body.style.cursor = 'grabbing';
+                
+                document.addEventListener('mousemove', handleDragMove);
+                document.addEventListener('touchmove', handleDragMove, { passive: false });
+                document.addEventListener('mouseup', handleDragEnd);
+                document.addEventListener('touchend', handleDragEnd);
+            }
+        }
+
+        /**
+         * Handles the movement during a drag operation.
+         * @param {MouseEvent|TouchEvent} e - The event object.
+         */
+        function handleDragMove(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+
+            const clockRect = clock.getBoundingClientRect();
+            const clockCenterX = clockRect.left + clockRect.width / 2;
+            const clockCenterY = clockRect.top + clockRect.height / 2;
+
+            const clientX = e.type.startsWith('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.startsWith('touch') ? e.touches[0].clientY : e.clientY;
+
+            const angleRad = Math.atan2(clientY - clockCenterY, clientX - clockCenterX);
+            let angleDeg = angleRad * (180 / Math.PI) + 90;
+            if (angleDeg < 0) angleDeg += 360;
+
+            if (draggedHand.id === 'minute-hand') {
+                const newMinutes = Math.round(angleDeg / 6) % 60;
+                if (minutes > 45 && newMinutes < 15) {
+                    hours++;
+                } else if (minutes < 15 && newMinutes > 45) {
+                    hours--;
+                }
+                minutes = newMinutes;
+
+            } else if (draggedHand.id === 'hour-hand') {
+                const totalHours = angleDeg / 30;
+                let newHours = Math.floor(totalHours);
+                if (newHours === 0) newHours = 12; // Treat 0 angle as 12
+                
+                const newMinutes = Math.round((totalHours - Math.floor(totalHours)) * 60);
+
+                // Preserve the AM/PM cycle
+                const currentAmPmHours = Math.floor(hours / 12) * 12;
+                // Adjust for 12 o'clock case
+                hours = currentAmPmHours + (newHours % 12);
+                minutes = newMinutes;
+            }
+
+            updateClock();
+        }
+
+        /**
+         * Handles the end of a drag operation.
+         */
+        function handleDragEnd() {
+            if (isDragging) {
+                // Add a class to trigger the bounce animation
+                draggedHand.classList.add('dropped');
+                // Remove the class after the animation finishes
+                setTimeout(() => {
+                    if(draggedHand) draggedHand.classList.remove('dropped');
+                }, 400);
+
+                isDragging = false;
+                draggedHand = null;
+                document.body.style.cursor = 'default';
+
+                document.removeEventListener('mousemove', handleDragMove);
+                document.removeEventListener('touchmove', handleDragMove);
+                document.removeEventListener('mouseup', handleDragEnd);
+                document.removeEventListener('touchend', handleDragEnd);
+            }
+        }
+
+        // --- Initial Setup ---
+        createMinuteMarkers(); // Create the clock ticks
+        
+        // Add event listeners for dragging
+        hourHand.addEventListener('mousedown', handleDragStart);
+        minuteHand.addEventListener('mousedown', handleDragStart);
+        hourHand.addEventListener('touchstart', handleDragStart);
+        minuteHand.addEventListener('touchstart', handleDragStart);
+        
+        // Set the initial clock time
+        updateClock();
+    </script>
+</body>
+</html>
